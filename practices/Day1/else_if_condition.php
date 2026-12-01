@@ -36,11 +36,27 @@
 
             if ($grade >= 90) { // Changed > to >= so 90 counts as A
                 $grade_calcu = "A";
+            }elseif($grade >= 80){
+                $grade_calcu = "B";
+            }elseif($grade >= 75 ){
+                    $grade_calcu = "C";
+            }else{
+                $grade_calcu = "F";
+                echo "your not able to enroll next sem";
             }
 
             switch ($grade_calcu) {
                 case "A":
                     echo "Excellent";
+                    break;
+                case "B":
+                    echo "Good";
+                    break;
+                case "C":
+                    echo "Better Next Time";
+                    break;
+                case "F":
+                    echo "failed";
                     break;
             }
         }
