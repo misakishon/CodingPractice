@@ -1,0 +1,6 @@
+# Keep SQLite databases, tokens, and temp execution files private (never pushed to GitHub)
+storage/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
