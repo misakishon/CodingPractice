@@ -60,7 +60,7 @@ try {
             break;
 
         case 'get_file':
-            handleGetFile($pdo, (int)($_GET['id'] ?? 0));
+            handleGetFile($pdo, (int)($_GET['id'] ?? 0), $PRACTICES_DIR);
             break;
 
         case 'save_file':
@@ -587,7 +587,7 @@ function handleBootstrap(PDO $pdo, string $rootDir, string $dbPath, string $sand
     ]);
 }
 
-function handleGetFile(PDO $pdo, int $id): never
+function handleGetFile(PDO $pdo, int $id, string $practicesDir): never
 {
     if ($id <= 0) {
         jsonResponse(['ok' => false, 'error' => 'Valid file ID is required.'], 400);
@@ -597,6 +597,18 @@ function handleGetFile(PDO $pdo, int $id): never
     $file = $stmt->fetch();
     if (!$file) {
         jsonResponse(['ok' => false, 'error' => 'File not found in SQLite database.'], 404);
+    }
+
+    $diskPath = $practicesDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, (string)$file['path']);
+    if (is_file($diskPath)) {
+        $diskContent = (string)@file_get_contents($diskPath);
+        if ($diskContent !== (string)$file['content']) {
+            $now = nowIso();
+            $upd = $pdo->prepare('UPDATE files SET content = :content, updated_at = :updated_at WHERE id = :id');
+            $upd->execute([':content' => $diskContent, ':updated_at' => $now, ':id' => $id]);
+            $file['content'] = $diskContent;
+            $file['updated_at'] = $now;
+        }
     }
 
     $histStmt = $pdo->prepare('SELECT id, file_path, stdout, stderr, exit_code, duration_ms, created_at FROM run_history WHERE file_id = :id ORDER BY id DESC LIMIT 12');
