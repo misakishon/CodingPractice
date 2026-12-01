@@ -1571,13 +1571,13 @@
             <!-- HTML Render View -->
             <div class="output-view" id="viewPreview">
               <div class="preview-toolbar">
-                <span>Sandboxed HTML output from <code>echo</code> / PHP templates</span>
+                <span>Sandboxed HTML output · <strong id="previewReqBadge" style="color: var(--text-main); font-family: var(--font-mono);">GET</strong></span>
                 <button class="btn btn-sm" id="togglePreviewBgBtn">Toggle Light/Dark Paper</button>
               </div>
               <iframe
                 id="previewFrame"
                 class="preview-iframe"
-                sandbox="allow-forms"
+                sandbox="allow-forms allow-scripts"
                 title="PHP HTML Output Preview"
               ></iframe>
             </div>
@@ -2363,6 +2363,63 @@
        * ==================================================================== */
       const HTML_TAG_DETECT_RE = /<\s*\/?\s*(?:!doctype|html|head|body|br|hr|p|div|span|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|form|input|label|button|select|option|textarea|a|img|strong|b|em|i|u|small|code|pre|blockquote|section|article|header|footer|nav)\b[^>]*>/i;
 
+      const PREVIEW_BRIDGE_SCRIPT = `<script>
+(function(){
+  document.addEventListener('submit', function(e) {
+    var form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    e.preventDefault();
+    var method = (form.getAttribute('method') || 'GET').toUpperCase();
+    var fd;
+    try {
+      fd = e.submitter ? new FormData(form, e.submitter) : new FormData(form);
+    } catch (err) {
+      fd = new FormData(form);
+      if (e.submitter && e.submitter.name) {
+        fd.append(e.submitter.name, e.submitter.value || '');
+      }
+    }
+    var params = new URLSearchParams();
+    fd.forEach(function(val, key) {
+      if (typeof val === 'string') params.append(key, val);
+    });
+    var actionAttr = form.getAttribute('action') || '';
+    var qIdx = actionAttr.indexOf('?');
+    var actionQuery = qIdx !== -1 ? actionAttr.slice(qIdx + 1) : '';
+    window.parent.postMessage({
+      source: 'php-console-preview',
+      type: 'form-submit',
+      method: method,
+      encoded: params.toString(),
+      actionQuery: actionQuery
+    }, '*');
+  }, true);
+
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    if (href.charAt(0) === '?') {
+      e.preventDefault();
+      window.parent.postMessage({
+        source: 'php-console-preview',
+        type: 'form-submit',
+        method: 'GET',
+        encoded: href.slice(1),
+        actionQuery: ''
+      }, '*');
+    }
+  }, true);
+})();
+<\/script>`;
+
+      function injectPreviewBridge(fullHtml) {
+        if (/<\/body\s*>/i.test(fullHtml)) {
+          return fullHtml.replace(/<\/body\s*>/i, PREVIEW_BRIDGE_SCRIPT + '</body>');
+        }
+        return fullHtml + PREVIEW_BRIDGE_SCRIPT;
+      }
+
       function buildPreviewSrcdoc(stdout) {
         const bg = state.previewLightBg ? '#ffffff' : '#0d1117';
         const fg = state.previewLightBg ? '#111827' : '#e6edf6';
@@ -2370,16 +2427,18 @@
           return `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:system-ui,sans-serif;background:${bg};color:#8b949e;">No output produced.</body></html>`;
         }
         if (/<!DOCTYPE\s+html|<html[\s>]/i.test(stdout)) {
-          return stdout;
+          return injectPreviewBridge(stdout);
         }
         return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
           body { margin: 0; padding: 18px 20px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 14.5px; line-height: 1.6; background: ${bg}; color: ${fg}; }
           a { color: #58a6ff; }
-          input, button, select, textarea { font: inherit; padding: 5px 9px; border-radius: 6px; border: 1px solid #30363d; background: ${state.previewLightBg ? '#f9fafb' : '#161b22'}; color: ${fg}; }
+          form { margin-bottom: 12px; }
+          input, button, select, textarea { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: ${state.previewLightBg ? '#f9fafb' : '#161b22'}; color: ${fg}; margin-right: 6px; }
+          button[type="submit"], input[type="submit"] { cursor: pointer; background: ${state.previewLightBg ? '#e5e7eb' : '#21262d'}; font-weight: 500; }
           hr { border: none; border-top: 1px solid #30363d; margin: 12px 0; }
           table { border-collapse: collapse; }
           td, th { border: 1px solid #30363d; padding: 6px 10px; }
-        </style></head><body>${stdout}</body></html>`;
+        </style></head><body>${stdout}${PREVIEW_BRIDGE_SCRIPT}</body></html>`;
       }
 
       function formatOutputWithLineLinks(rawText) {
@@ -2426,7 +2485,9 @@
         el.previewFrame.srcdoc = buildPreviewSrcdoc(stdout);
       }
 
-      async function runCurrentCode() {
+      async function runCurrentCode(formSubmit = null) {
+        const isFormReq = Boolean(formSubmit && formSubmit.isFormSubmit);
+
         // Auto-save active file before running so SQLite + disk stay current
         if (state.activeFile && state.dirty) {
           await saveCurrentFile(true);
@@ -2436,13 +2497,25 @@
         const originalLabel = el.runBtn.innerHTML;
         el.runBtn.textContent = 'Running...';
 
+        const reqMethod = isFormReq ? formSubmit.method : (el.simPostInput.value.trim() !== '' ? 'POST' : 'GET');
+        const queryStr  = isFormReq ? formSubmit.queryString : el.simGetInput.value;
+        const postData  = isFormReq ? formSubmit.postData : el.simPostInput.value;
+
+        const previewBadge = document.getElementById('previewReqBadge');
+        if (previewBadge) {
+          const detail = reqMethod === 'POST' ? postData : queryStr;
+          const shortDetail = detail ? ` (${detail.length > 36 ? detail.slice(0, 36) + '...' : detail})` : '';
+          previewBadge.textContent = `${reqMethod}${shortDetail}`;
+        }
+
         try {
           const res = await apiCall('run', 'POST', {
             file_id: state.activeFile ? state.activeFile.id : 0,
             code: el.codeEditor.value,
-            query_string: el.simGetInput.value,
-            post_data: el.simPostInput.value,
-            stdin: el.simStdinInput.value,
+            request_method: reqMethod,
+            query_string: queryStr,
+            post_data: postData,
+            stdin: isFormReq ? '' : el.simStdinInput.value,
             timeout: Number(el.simTimeoutInput.value) || 5,
           });
 
@@ -2936,6 +3009,30 @@
         state.previewLightBg = !state.previewLightBg;
         el.previewFrame.classList.toggle('light-bg', state.previewLightBg);
         el.previewFrame.srcdoc = buildPreviewSrcdoc(state.lastOutput.stdout);
+      });
+
+      // Handle live <form> submissions & ?query links from the sandboxed HTML Preview iframe
+      window.addEventListener('message', (e) => {
+        if (!el.previewFrame || e.source !== el.previewFrame.contentWindow) return;
+        const msg = e.data;
+        if (!msg || msg.source !== 'php-console-preview' || msg.type !== 'form-submit') return;
+        if (el.runBtn.disabled) return;
+
+        const method = String(msg.method || 'GET').toUpperCase() === 'POST' ? 'POST' : 'GET';
+        const encoded = String(msg.encoded || '');
+        const actionQuery = String(msg.actionQuery || '');
+
+        const queryString = method === 'POST'
+          ? actionQuery
+          : [actionQuery, encoded].filter(Boolean).join('&');
+        const postData = method === 'POST' ? encoded : '';
+
+        runCurrentCode({
+          isFormSubmit: true,
+          method,
+          queryString,
+          postData,
+        });
       });
 
       el.historyList.addEventListener('click', (e) => {

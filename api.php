@@ -556,6 +556,7 @@ function handleSaveVideoProgress(PDO $pdo, array $body): never
 
 function handleBootstrap(PDO $pdo, string $rootDir, string $dbPath, string $sandboxDb): never
 {
+    syncPracticesDirectoryQuiet($pdo, $rootDir . DIRECTORY_SEPARATOR . 'practices', $rootDir);
     $files = listFilesSummary($pdo);
     $firstFile = null;
     if (!empty($files)) {
@@ -987,7 +988,12 @@ function handleRunCode(PDO $pdo, array $body, string $practicesDir, string $tmpD
     }
 
     [$getArr, $postArr] = parseSimulatedInput($queryStr, $postData);
-    $reqMethod = !empty($postArr) || trim($postData) !== '' ? 'POST' : 'GET';
+    $explicitMethod = strtoupper(trim((string)($body['request_method'] ?? '')));
+    if (in_array($explicitMethod, ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], true)) {
+        $reqMethod = $explicitMethod;
+    } else {
+        $reqMethod = (!empty($postArr) || trim($postData) !== '') ? 'POST' : 'GET';
+    }
 
     $prependFile = tempnam($tmpDir, 'prep_');
     $scriptFile  = $tmpDir . DIRECTORY_SEPARATOR . 'run_' . bin2hex(random_bytes(4)) . '.php';
@@ -996,12 +1002,19 @@ function handleRunCode(PDO $pdo, array $body, string $practicesDir, string $tmpD
         throw new RuntimeException('Unable to create execution bootstrap.');
     }
 
+    $cleanQuery   = ltrim(trim($queryStr), '?');
+    $selfPath     = '/' . ltrim($displayPath, '/');
+    $cgiCandidate = dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php-cgi.exe' : 'php-cgi');
+    $useCgi       = ($stdinText === '' && is_file($cgiCandidate));
+
     $prependCode = "<?php\n"
-        . '$_GET = ' . var_export($getArr, true) . ";\n"
-        . '$_POST = ' . var_export($postArr, true) . ";\n"
+        . 'if (empty($_GET) && !empty(' . var_export($getArr, true) . ')) { $_GET = ' . var_export($getArr, true) . '; }' . "\n"
+        . 'if (empty($_POST) && !empty(' . var_export($postArr, true) . ')) { $_POST = ' . var_export($postArr, true) . '; }' . "\n"
         . '$_REQUEST = array_merge($_GET, $_POST);' . "\n"
         . '$_SERVER["REQUEST_METHOD"] = ' . var_export($reqMethod, true) . ";\n"
-        . '$_SERVER["QUERY_STRING"] = ' . var_export(ltrim(trim($queryStr), '?'), true) . ";\n"
+        . '$_SERVER["QUERY_STRING"] = ' . var_export($cleanQuery, true) . ";\n"
+        . '$_SERVER["PHP_SELF"] = ' . var_export($selfPath, true) . ";\n"
+        . '$_SERVER["SCRIPT_NAME"] = ' . var_export($selfPath, true) . ";\n"
         . 'if (!defined("PRACTICE_DB_PATH")) { define("PRACTICE_DB_PATH", ' . var_export($sandboxDb, true) . '); }' . "\n";
 
     file_put_contents($prependFile, $prependCode);
@@ -1009,20 +1022,61 @@ function handleRunCode(PDO $pdo, array $body, string $practicesDir, string $tmpD
 
     $responsePayload = [];
     try {
-        $cmd = [
-            PHP_BINARY,
-            '-d', 'opcache.enable_cli=0',
-            '-d', 'display_errors=1',
-            '-d', 'display_startup_errors=1',
-            '-d', 'error_reporting=' . E_ALL,
-            '-d', 'html_errors=0',
-            '-d', 'max_execution_time=' . (int)ceil($timeoutSec),
-            '-d', 'memory_limit=128M',
-            '-d', 'auto_prepend_file=' . $prependFile,
-            $scriptFile,
-        ];
+        if ($useCgi) {
+            $trimmedPost = trim($postData);
+            $formBody = ($trimmedPost !== '' && (str_starts_with($trimmedPost, '{') || str_starts_with($trimmedPost, '[')))
+                ? http_build_query($postArr)
+                : $postData;
 
-        $result = executeSubprocess($cmd, $execDir, $stdinText, $timeoutSec, $tmpDir);
+            $cgiEnv = [
+                'REDIRECT_STATUS'   => '200',
+                'GATEWAY_INTERFACE' => 'CGI/1.1',
+                'REQUEST_METHOD'    => $reqMethod,
+                'SCRIPT_FILENAME'   => $scriptFile,
+                'SCRIPT_NAME'       => $selfPath,
+                'PHP_SELF'          => $selfPath,
+                'QUERY_STRING'      => $cleanQuery,
+                'CONTENT_TYPE'      => 'application/x-www-form-urlencoded',
+                'CONTENT_LENGTH'    => (string)strlen($formBody),
+            ];
+
+            $cmd = [
+                $cgiCandidate,
+                '-d', 'opcache.enable_cli=0',
+                '-d', 'display_errors=1',
+                '-d', 'display_startup_errors=1',
+                '-d', 'error_reporting=' . E_ALL,
+                '-d', 'html_errors=0',
+                '-d', 'max_execution_time=' . (int)ceil($timeoutSec),
+                '-d', 'memory_limit=128M',
+                '-d', 'auto_prepend_file=' . $prependFile,
+                $scriptFile,
+            ];
+
+            $result = executeSubprocess($cmd, $execDir, $formBody, $timeoutSec, $tmpDir, $cgiEnv);
+            // Strip CGI HTTP response headers before body (only when real CGI headers are present)
+            $result['stdout'] = (string)preg_replace(
+                '/\A(?:[A-Za-z0-9_-]+:[^\r\n]*\r?\n)*(?:Content-Type|Status|X-Powered-By):[^\r\n]*\r?\n(?:[A-Za-z0-9_-]+:[^\r\n]*\r?\n)*\r?\n/i',
+                '',
+                $result['stdout'],
+                1
+            );
+        } else {
+            $cmd = [
+                PHP_BINARY,
+                '-d', 'opcache.enable_cli=0',
+                '-d', 'display_errors=1',
+                '-d', 'display_startup_errors=1',
+                '-d', 'error_reporting=' . E_ALL,
+                '-d', 'html_errors=0',
+                '-d', 'max_execution_time=' . (int)ceil($timeoutSec),
+                '-d', 'memory_limit=128M',
+                '-d', 'auto_prepend_file=' . $prependFile,
+                $scriptFile,
+            ];
+
+            $result = executeSubprocess($cmd, $execDir, $stdinText, $timeoutSec, $tmpDir);
+        }
 
         // Replace temporary script path in PHP messages with clean course file path so line numbers & filenames read cleanly
         $stdoutClean = str_replace([$scriptFile, basename($scriptFile)], [$displayPath, basename($displayPath)], $result['stdout']);
