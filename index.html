@@ -2366,6 +2366,7 @@
       const PREVIEW_BRIDGE_SCRIPT = `<script>
 (function(){
   document.addEventListener('submit', function(e) {
+    if (e.defaultPrevented) return;
     var form = e.target;
     if (!form || form.tagName !== 'FORM') return;
     e.preventDefault();
@@ -2393,9 +2394,10 @@
       encoded: params.toString(),
       actionQuery: actionQuery
     }, '*');
-  }, true);
+  }, false);
 
   document.addEventListener('click', function(e) {
+    if (e.defaultPrevented) return;
     var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!link) return;
     var href = link.getAttribute('href') || '';
@@ -2409,36 +2411,51 @@
         actionQuery: ''
       }, '*');
     }
-  }, true);
+  }, false);
 })();
 <\/script>`;
 
-      function injectPreviewBridge(fullHtml) {
-        if (/<\/body\s*>/i.test(fullHtml)) {
-          return fullHtml.replace(/<\/body\s*>/i, PREVIEW_BRIDGE_SCRIPT + '</body>');
+      function buildBaseFallbackStyle(bg, fg, isLight) {
+        return `<style id="__php_console_fallback_theme">
+          :where(html) { background: ${bg}; color: ${fg}; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 14.5px; }
+          :where(body) { margin: 18px 20px; line-height: 1.6; color: ${fg}; }
+          :where(a) { color: #58a6ff; }
+          :where(form) { margin-bottom: 12px; }
+          :where(input, button, select, textarea) { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: ${isLight ? '#f9fafb' : '#161b22'}; color: ${fg}; margin-right: 6px; }
+          :where(button[type="submit"], input[type="submit"], button:not([type])) { cursor: pointer; background: ${isLight ? '#e5e7eb' : '#21262d'}; font-weight: 500; }
+          :where(hr) { border: none; border-top: 1px solid #30363d; margin: 12px 0; }
+          :where(table) { border-collapse: collapse; }
+          :where(td, th) { border: 1px solid #30363d; padding: 6px 10px; }
+        </style>`;
+      }
+
+      function injectPreviewEnhancements(fullHtml, baseStyle) {
+        let out = fullHtml;
+        if (/<head[\s>]/i.test(out)) {
+          out = out.replace(/<head([^>]*)>/i, `<head$1>${baseStyle}`);
+        } else if (/<html[\s>]/i.test(out)) {
+          out = out.replace(/<html([^>]*)>/i, `<html$1><head>${baseStyle}</head>`);
+        } else {
+          out = baseStyle + out;
         }
-        return fullHtml + PREVIEW_BRIDGE_SCRIPT;
+
+        if (/<\/body\s*>/i.test(out)) {
+          return out.replace(/<\/body\s*>/i, PREVIEW_BRIDGE_SCRIPT + '</body>');
+        }
+        return out + PREVIEW_BRIDGE_SCRIPT;
       }
 
       function buildPreviewSrcdoc(stdout) {
         const bg = state.previewLightBg ? '#ffffff' : '#0d1117';
         const fg = state.previewLightBg ? '#111827' : '#e6edf6';
+        const baseStyle = buildBaseFallbackStyle(bg, fg, state.previewLightBg);
         if (!stdout) {
           return `<!DOCTYPE html><html><body style="margin:0;padding:20px;font-family:system-ui,sans-serif;background:${bg};color:#8b949e;">No output produced.</body></html>`;
         }
         if (/<!DOCTYPE\s+html|<html[\s>]/i.test(stdout)) {
-          return injectPreviewBridge(stdout);
+          return injectPreviewEnhancements(stdout, baseStyle);
         }
-        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-          body { margin: 0; padding: 18px 20px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 14.5px; line-height: 1.6; background: ${bg}; color: ${fg}; }
-          a { color: #58a6ff; }
-          form { margin-bottom: 12px; }
-          input, button, select, textarea { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: ${state.previewLightBg ? '#f9fafb' : '#161b22'}; color: ${fg}; margin-right: 6px; }
-          button[type="submit"], input[type="submit"] { cursor: pointer; background: ${state.previewLightBg ? '#e5e7eb' : '#21262d'}; font-weight: 500; }
-          hr { border: none; border-top: 1px solid #30363d; margin: 12px 0; }
-          table { border-collapse: collapse; }
-          td, th { border: 1px solid #30363d; padding: 6px 10px; }
-        </style></head><body>${stdout}${PREVIEW_BRIDGE_SCRIPT}</body></html>`;
+        return `<!DOCTYPE html><html><head><meta charset="UTF-8">${baseStyle}</head><body>${stdout}${PREVIEW_BRIDGE_SCRIPT}</body></html>`;
       }
 
       function formatOutputWithLineLinks(rawText) {
@@ -2893,8 +2910,29 @@
       el.renameFileBtn.addEventListener('click', () => openFileModal('rename'));
       el.deleteFileBtn.addEventListener('click', deleteActiveFile);
       el.saveFileBtn.addEventListener('click', () => saveCurrentFile(false));
-      el.runBtn.addEventListener('click', runCurrentCode);
+      el.runBtn.addEventListener('click', () => runCurrentCode());
       el.lintBtn.addEventListener('click', lintCurrentCode);
+
+      // Receive <form method="POST|GET"> and ?query link submissions from HTML Preview iframe
+      window.addEventListener('message', (e) => {
+        if (!e.data || e.data.source !== 'php-console-preview' || e.data.type !== 'form-submit') {
+          return;
+        }
+        if (el.previewFrame && e.source !== el.previewFrame.contentWindow) {
+          return;
+        }
+        const method = String(e.data.method || 'GET').toUpperCase();
+        const encoded = String(e.data.encoded || '');
+        const actionQuery = String(e.data.actionQuery || '');
+        const mergedGet = [actionQuery, method === 'GET' ? encoded : ''].filter(Boolean).join('&');
+
+        runCurrentCode({
+          isFormSubmit: true,
+          method,
+          queryString: mergedGet,
+          postData: method === 'POST' ? encoded : '',
+        });
+      });
       el.githubModalBtn.addEventListener('click', openGithubModal);
       el.sqliteInspectBtn.addEventListener('click', openSqliteInspector);
       el.refreshSqliteBtn.addEventListener('click', openSqliteInspector);

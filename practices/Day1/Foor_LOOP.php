@@ -21,8 +21,10 @@
             }
         }
         
+        
         echo "Total Sum: $sum<br>";
           $sum_even_number = 0;
+          $sum_odd_number = 0;
           
     
         
@@ -31,16 +33,43 @@
         
             if($input_grade[$i] % 2 == 0){
                  $sum_even_number++;
+             }else{
+                 $sum_odd_number++;
              }
                 
-          }
-           
-           
+          }   
             
         }
+        
+        $result = "";
+        
+        if($sum >= 90){
+            $result = "A";
+        }elseif($sum >= 80){
+            $result ="B";
+        }elseif($sum>= 75){
+            $result ="C";
+        }else{
+            $result = "F";
+        }
+        
+       switch ($result){
+           case "A":
+               echo "Exellent<br>";
+               break;
+           case "B":
+               echo "Good<br>";
+               break;
+           case "C":
+               echo "Better next time<br>";
+               break;
+           case "F":
+               echo "Failed<br>";
+           }
         
       
         
         echo "Sum_even_number is $sum_even_number <br>";
+        echo "Sum_odd_number is $sum_odd_number <br>";
     }
 ?>
