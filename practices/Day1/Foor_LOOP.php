@@ -21,6 +21,26 @@
             }
         }
         
-        echo "Total Sum: $sum";
+        echo "Total Sum: $sum<br>";
+          $sum_even_number = 0;
+          
+    
+        
+        for($i = 0; $i < count($input_grade); $i++){
+            if(is_numeric($input_grade[$i])){
+        
+            if($input_grade[$i] % 2 == 0){
+                 $sum_even_number++;
+             }
+                
+          }
+           
+           
+            
+        }
+        
+      
+        
+        echo "Sum_even_number is $sum_even_number <br>";
     }
 ?>
