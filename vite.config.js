@@ -17,6 +17,7 @@ export default defineConfig(({ command }) => ({
       name: 'ReactBridge',
       formats: ['iife'],
       fileName: () => 'react-bundle.js',
+      cssFileName: 'react-bundle',
     },
   },
 }));
