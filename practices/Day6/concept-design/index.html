@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>veldwerk — Soren Veld | Swiss Kinetic Editorial Concept</title>
+  <meta name="description" content="Swiss kinetic editorial portfolio concept featuring fluid cursor showcase reveals, molten SVG ink-blot typography, 3D orbital gallery, and stepped architectural navigation." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="is-loading">
+
+  <!-- Hidden SVG Gooey / Molten Ink-Blot Filter Bank -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Dynamic per-heading ink filters get cloned/controlled by JS, plus static base filter -->
+      <filter id="ink-goo-base" color-interpolation-filters="sRGB" x="-20%" y="-40%" width="140%" height="180%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="0" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0
+                  0 1 0 0 0
+                  0 0 1 0 0
+                  0 0 0 26 -10" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+
+      <filter id="ink-threshold-reveal" color-interpolation-filters="sRGB" x="-25%" y="-50%" width="150%" height="200%">
+        <feGaussianBlur id="ink-blur-global" in="SourceGraphic" stdDeviation="12" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0
+                  0 1 0 0 0
+                  0 0 1 0 0
+                  0 0 0 32 -12" result="goo" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Subtle Top Edge Sand Hairline & Scroll Progress -->
+  <div class="top-hairline" aria-hidden="true">
+    <div class="top-hairline__progress" id="scrollProgress"></div>
+  </div>
+
+  <!-- Preloader -->
+  <div class="preloader" id="preloader" aria-label="Loading experience">
+    <div class="preloader__axis" id="preloaderAxis"></div>
+    <div class="preloader__meta preloader__meta--left">
+      <span>Designer</span>
+      <span>&amp; Developer</span>
+    </div>
+    <div class="preloader__meta preloader__meta--right">
+      <span>Based in Zurich</span>
+      <span>Working w/ Formlab</span>
+    </div>
+    <div class="preloader__counter" id="preloaderCounter">00%</div>
+  </div>
+
+  <!-- Fixed Architectural Navigation Trigger -->
+  <header class="site-header">
+    <button
+      class="menu-pill"
+      id="menuToggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="steppedMenu"
+    >
+      <span class="menu-pill__label" data-open-text="Menu" data-close-text="Close">Menu</span>
+    </button>
+  </header>
+
+  <!-- Stepped Architectural Curtain Navigation Menu -->
+  <nav class="stepped-menu" id="steppedMenu" aria-label="Primary Navigation" aria-hidden="true">
+    <div class="stepped-menu__backdrop" id="menuBackdrop"></div>
+    <div class="stepped-menu__panels">
+      <a href="#hero" class="step-card step-card--1" data-nav-link>
+        <span class="step-card__index">1</span>
+        <span class="step-card__title" data-scramble="Home">Home</span>
+      </a>
+      <a href="#work" class="step-card step-card--2" data-nav-link>
+        <span class="step-card__index">2</span>
+        <span class="step-card__title" data-scramble="Work">Work</span>
+      </a>
+      <a href="#contact" class="step-card step-card--3" data-nav-link>
+        <span class="step-card__index">3</span>
+        <span class="step-card__title" data-scramble="Contact">Contact</span>
+      </a>
+    </div>
+    <a href="#awards" class="step-card-exp" data-nav-link>
+      <span class="step-card-exp__label">Experiments</span>
+      <span class="step-card-exp__arrow" aria-hidden="true">&#8599;</span>
+    </a>
+  </nav>
+
+  <!-- Fixed Ambient Corner Watermarks (Unite into Footer Wordmark) -->
+  <div class="edge-watermarks" id="edgeWatermarks" aria-hidden="true">
+    <span class="edge-watermark edge-watermark--left">veld</span>
+    <span class="edge-watermark edge-watermark--right">werk</span>
+  </div>
+
+  <!-- Main Content -->
+  <main id="mainContent">
+
+    <!-- SECTION 1: HERO WITH FLUID INK-TRAIL IMAGE REVEAL -->
+    <section class="hero" id="hero" aria-label="Introduction">
+      <!-- Interactive WebGL/Canvas2D Fluid Trail Showcase Canvas -->
+      <canvas class="hero__fluid-canvas" id="heroFluidCanvas" aria-hidden="true"></canvas>
+
+      <!-- Signature Swiss Vertical Structural Hairline (37% axis) -->
+      <div class="swiss-axis swiss-axis--hero" aria-hidden="true"></div>
+
+      <div class="hero__grid">
+        <!-- Organic Silhouette Emblem (left of axis) -->
+        <div class="hero__emblem" id="heroEmblem" aria-label="Studio silhouette emblem" role="img">
+          <svg viewBox="0 0 110 155" class="emblem-svg" aria-hidden="true">
+            <path class="emblem-blob"
+              d="M42,3 C66,2 84,15 88,36 C91,50 99,55 96,65 C93,74 87,77 85,91 C82,113 68,136 53,149 C47,154 41,150 36,141 C25,123 14,96 15,66 C16,38 19,4 42,3 Z"
+              fill="#0a0a0a" />
+            <!-- Minimal white optical line motif -->
+            <line x1="23" y1="62" x2="78" y2="60" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="37" cy="61.5" r="5.4" fill="#ffffff" />
+            <circle cx="64" cy="60.5" r="5.4" fill="#ffffff" />
+          </svg>
+        </div>
+
+        <!-- Top Meta Block (right of axis) -->
+        <div class="hero__meta">
+          <p>Based in Zurich</p>
+          <p>Working w/ Formlab</p>
+        </div>
+
+        <!-- Display Identity Headline -->
+        <div class="hero__identity">
+          <h1 class="display-xl ink-reveal" data-ink-reveal="immediate">
+            <span class="line">Soren</span>
+            <span class="line">Veld</span>
+          </h1>
+        </div>
+
+        <!-- Role Caption (left of axis) -->
+        <div class="hero__role">
+          <p>Designer</p>
+          <p>&amp; Developer</p>
+        </div>
+
+        <!-- Kinetic Staggered Editorial Manifesto -->
+        <div class="hero__manifesto">
+          <p class="manifesto-text ink-reveal" data-ink-reveal>
+            <span class="m-line m-left">Design</span>
+            <span class="m-line m-left">Digital</span>
+            <span class="m-line m-left">Products,</span>
+            <span class="m-line m-right">UX/UI</span>
+            <span class="m-line m-right">&amp; Creative</span>
+            <span class="m-line m-right">Front-</span>
+            <span class="m-line m-indent">end.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CAPABILITY TILES & EDITORIAL STATEMENT -->
+    <section class="statement-section" id="about" aria-label="Philosophy and Capabilities">
+      <div class="swiss-axis swiss-axis--statement" aria-hidden="true"></div>
+
+      <!-- Minimal Square Grid Tiles with Colored Ring Micro-Interactions -->
+      <div class="tile-strip" role="list" aria-label="Core disciplines">
+        <button class="cap-tile cap-tile--far-left" type="button" role="listitem" data-cap="Design Systems" data-accent="#8c8c88">
+          <span class="cap-tile__ring" style="--ring-color:#b8b8b2;"></span>
+          <span class="cap-tile__label">Systems</span>
+        </button>
+
+        <div class="tile-pair">
+          <button class="cap-tile" type="button" role="listitem" data-cap="Interaction &amp; Motion" data-accent="#9d9352">
+            <span class="cap-tile__ring" style="--ring-color:#9d9352;"></span>
+            <span class="cap-tile__label">Motion</span>
+          </button>
+          <button class="cap-tile" type="button" role="listitem" data-cap="WebGL &amp; Shaders" data-accent="#d9534f">
+            <span class="cap-tile__ring" style="--ring-color:#d9534f;"></span>
+            <span class="cap-tile__label">WebGL</span>
+          </button>
+        </div>
+
+        <div class="tile-pair tile-pair--right">
+          <button class="cap-tile" type="button" role="listitem" data-cap="Editorial Art Direction" data-accent="#ffffff">
+            <span class="cap-tile__ring cap-tile__ring--thick" style="--ring-color:#ffffff;"></span>
+            <span class="cap-tile__label">Direction</span>
+          </button>
+          <button class="cap-tile" type="button" role="listitem" data-cap="Frontend Architecture" data-accent="#c84b31">
+            <span class="cap-tile__ring" style="--ring-color:#c84b31;"></span>
+            <span class="cap-tile__label">Code</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bio Copy & Active Discipline Readout -->
+      <div class="statement-bio">
+        <p class="statement-bio__copy">
+          Designs and builds websites, products, and digital systems with a focus on clarity, performance, and usability.
+        </p>
+        <p class="statement-bio__active" id="activeCapability" aria-live="polite">
+          01 / Precision Swiss Engineering
+        </p>
+      </div>
+
+      <!-- Split Editorial Manifesto -->
+      <div class="split-statement">
+        <h2 class="display-lg ink-reveal" data-ink-reveal>
+          <span class="s-row s-row--split">
+            <span class="s-left">the</span>
+            <span class="s-right">best</span>
+          </span>
+          <span class="s-row s-row--right">ideas deserve</span>
+          <span class="s-row s-row--right">execution.</span>
+        </h2>
+      </div>
+
+      <!-- Hairline Copyright Anchor -->
+      <div class="axis-anchor">
+        <span class="axis-anchor__mark">&copy; &apos;26</span>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 3D ORBITAL SPHERE WORK GALLERY (WORK 24-26) -->
+    <section class="work-section" id="work" aria-label="Selected Works 2024 to 2026">
+      <div class="work-stage" id="workStage">
+        <!-- Split Kinetic Headings -->
+        <div class="work-headline" id="workHeadline">
+          <span class="work-headline__left">Work</span>
+          <span class="work-headline__right">24-26</span>
+        </div>
+
+        <!-- 3D Fibonacci Sphere Canvas -->
+        <canvas class="orbital-canvas" id="orbitalCanvas" aria-label="Interactive 3D orbital gallery of selected works. Drag to rotate, click any card to inspect."></canvas>
+
+        <!-- Minimal Floating Hover Readout -->
+        <div class="orbital-hud" id="orbitalHud" aria-live="polite">
+          <span class="orbital-hud__index" id="hudIndex">01 / 18</span>
+          <span class="orbital-hud__title" id="hudTitle">Drag sphere to orbit archive</span>
+          <span class="orbital-hud__year" id="hudYear">2024–2026</span>
+        </div>
+      </div>
+
+      <div class="work-footer">
+        <button type="button" class="all-works-link" id="openArchiveBtn">All Works</button>
+      </div>
+    </section>
+
+    <!-- SECTION 4: AWARDS & RECOGNITIONS WITH HOVER CLIP-PREVIEW -->
+    <section class="awards-section" id="awards" aria-label="Awards and Recognitions">
+      <div class="awards-header">
+        <h2 class="display-lg ink-reveal" data-ink-reveal>
+          <span class="a-line a-left">Awards</span>
+          <span class="a-line a-split">
+            <span class="a-amp">&amp;</span>
+            <span class="a-word">Recog-</span>
+          </span>
+          <span class="a-line a-right">nitions</span>
+        </h2>
+      </div>
+
+      <div class="awards-table-wrap" id="awardsTableWrap">
+        <!-- Floating Anchored Clip-Path Preview Card -->
+        <div class="award-preview" id="awardPreview" aria-hidden="true">
+          <div class="award-preview__inner" id="awardPreviewInner">
+            <canvas id="awardPreviewCanvas" width="320" height="380"></canvas>
+          </div>
+        </div>
+
+        <ul class="awards-list" id="awardsList">
+          <!-- Year 26 -->
+          <li class="award-row" data-year="26" data-project="veldwerk'26" data-org="Awwwards" data-title="Site of the Day" data-palette="#141414,#ffffff,#e6d7b0">
+            <span class="col-year">26</span>
+            <span class="col-project">veldwerk&apos;26</span>
+            <span class="col-org">Awwwards</span>
+            <span class="col-title">Site of the Day</span>
+          </li>
+          <li class="award-row" data-year="26" data-project="veldwerk'26" data-org="Awwwards" data-title="Developer Award" data-palette="#5f52b8,#ffffff,#d8d1ff">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">Awwwards</span>
+            <span class="col-title">Developer Award</span>
+          </li>
+          <li class="award-row" data-year="26" data-project="veldwerk'26" data-org="Muzli" data-title="Muzli Picks" data-palette="#0e0e0e,#f4f4f0,#ff4d30">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">Muzli</span>
+            <span class="col-title">Muzli Picks</span>
+          </li>
+          <li class="award-row award-row--group-end" data-year="26" data-project="veldwerk'26" data-org="GSAP" data-title="Site of the Day" data-palette="#0b2e26,#0ae448,#ffffff">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">GSAP</span>
+            <span class="col-title">Site of the Day</span>
+          </li>
+
+          <!-- Year 25 -->
+          <li class="award-row" data-year="25" data-project="formlab.os" data-org="CSS Winner" data-title="Site of the Day" data-palette="#1c1c1c,#f7f7f5,#c9a227">
+            <span class="col-year">25</span>
+            <span class="col-project">formlab.os</span>
+            <span class="col-org">CSS Winner</span>
+            <span class="col-title">Site of the Day</span>
+          </li>
+          <li class="award-row" data-year="25" data-project="formlab.os" data-org="GSAP" data-title="Site of the Day" data-palette="#092920,#0ae448,#d7ffe2">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">GSAP</span>
+            <span class="col-title">Site of the Day</span>
+          </li>
+          <li class="award-row" data-year="25" data-project="formlab.os" data-org="Awwwards" data-title="Portfolio Honors" data-palette="#222222,#ffffff,#8c8c88">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">Awwwards</span>
+            <span class="col-title">Portfolio Honors</span>
+          </li>
+          <li class="award-row" data-year="25" data-project="formlab.os" data-org="Awwwards" data-title="Developer Award" data-palette="#4d3ea8,#ffffff,#c4b8ff">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">Awwwards</span>
+            <span class="col-title">Developer Award</span>
+          </li>
+          <li class="award-row award-row--group-end" data-year="25" data-project="formlab.os" data-org="CSS Design Awards" data-title="WOTD" data-palette="#2d194d,#ff6b4a,#ffffff">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">CSS Design Awards</span>
+            <span class="col-title">WOTD</span>
+          </li>
+
+          <!-- Year 24 -->
+          <li class="award-row award-row--group-end" data-year="24" data-project="monolith.gallery" data-org="Awwwards" data-title="Typography Honor" data-palette="#111111,#ffffff,#d9534f">
+            <span class="col-year">24</span>
+            <span class="col-project">monolith.gallery</span>
+            <span class="col-org">Awwwards</span>
+            <span class="col-title">Typography Honor</span>
+          </li>
+
+          <!-- Year 23 -->
+          <li class="award-row" data-year="23" data-project="veldwerk'23" data-org="Behance" data-title="Interaction" data-palette="#0057ff,#ffffff,#dbe7ff">
+            <span class="col-year">23</span>
+            <span class="col-project">veldwerk&apos;23</span>
+            <span class="col-org">Behance</span>
+            <span class="col-title">Interaction</span>
+          </li>
+          <li class="award-row" data-year="23" data-project="veldwerk'23" data-org="Behance" data-title="UI Design" data-palette="#141414,#0057ff,#ffffff">
+            <span class="col-year"></span>
+            <span class="col-project"></span>
+            <span class="col-org">Behance</span>
+            <span class="col-title">UI Design</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SECTION 5: LIVE SPLIT CLOCK + SCULPTURAL CENTERPIECE + CONTACT -->
+    <section class="closing-section" id="contact" aria-label="Closing Statement and Contact">
+      <hr class="section-divider" />
+
+      <div class="closing-top">
+        <h2 class="display-md ink-reveal" data-ink-reveal>
+          <span class="c-line">Everything</span>
+          <span class="c-line">had first</span>
+          <span class="c-line">existed as</span>
+        </h2>
+      </div>
+
+      <!-- Kinetic Live Clock Flanking Sculptural Art Frame -->
+      <div class="clock-sculpture-row" aria-label="Live local time and generative sculptural centerpiece">
+        <div class="clock-group clock-group--left">
+          <span class="clock-paren">(</span>
+          <span class="clock-digit" id="clockHours">17</span>
+          <span class="clock-colon">:</span>
+        </div>
+
+        <div class="sculpture-frame" id="sculptureFrame">
+          <canvas id="sculptureCanvas" width="240" height="310" aria-label="Generative iridescent portrait sculpture"></canvas>
+        </div>
+
+        <div class="clock-group clock-group--right">
+          <span class="clock-colon">:</span>
+          <span class="clock-digit" id="clockMinutes">57</span>
+          <span class="clock-paren">)</span>
+        </div>
+      </div>
+
+      <div class="closing-bottom">
+        <p class="display-md closing-phrase ink-reveal" data-ink-reveal>
+          <span class="c-line">nothing</span>
+          <span class="c-line">more</span>
+          <span class="c-line c-indent">than a</span>
+          <span class="c-line c-indent">sentence.</span>
+        </p>
+
+        <div class="contact-meta">
+          <p class="contact-meta__status">Available for<br />selected projects</p>
+          <div class="contact-meta__email-wrap">
+            <span class="contact-meta__label">Write directly to:</span>
+            <button type="button" class="contact-meta__email" id="copyEmailBtn" data-email="hi@veldwerk.studio">
+              hi@veldwerk.studio
+            </button>
+            <span class="copy-toast" id="copyToast" aria-live="polite">Copied</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Magnetic Circular Social Buttons -->
+      <div class="social-row" aria-label="Social links">
+        <a href="#contact" class="magnetic-circle" data-magnetic aria-label="LinkedIn"><span>in</span></a>
+        <a href="#contact" class="magnetic-circle" data-magnetic aria-label="Behance"><span>Be</span></a>
+        <a href="#contact" class="magnetic-circle" data-magnetic aria-label="Dribbble"><span>Dr</span></a>
+      </div>
+
+      <!-- Uniting Footer Wordmark -->
+      <footer class="site-footer" id="siteFooter">
+        <span class="footer-meta footer-meta--left">&apos;26 &copy; All Right Reserved</span>
+        <div class="footer-wordmark" id="footerWordmark">veldwerk</div>
+        <span class="footer-meta footer-meta--right">made w/ precision</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Minimal Swiss Project Quick-View Drawer (Triggered from 3D Sphere / All Works) -->
+  <div class="project-drawer" id="projectDrawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="project-drawer__backdrop" id="drawerBackdrop"></div>
+    <div class="project-drawer__panel">
+      <div class="project-drawer__top">
+        <span class="project-drawer__meta" id="drawerMeta">01 / 2026</span>
+        <button type="button" class="menu-pill menu-pill--small" id="drawerClose">Close</button>
+      </div>
+      <div class="project-drawer__visual">
+        <canvas id="drawerCanvas" width="760" height="480"></canvas>
+      </div>
+      <div class="project-drawer__body">
+        <h3 class="project-drawer__title" id="drawerTitle">Project Title</h3>
+        <p class="project-drawer__desc" id="drawerDesc">Editorial system and WebGL interactive product narrative.</p>
+        <div class="project-drawer__tags" id="drawerTags"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (Zero external runtime dependencies — instant offline/local execution) -->
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

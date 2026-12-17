@@ -1,0 +1,83 @@
+/* ==========================================================================
+   Swiss Kinetic Editorial — Starter Design Tokens & Core Primitives
+   Drop into any new project using the swiss-kinetic-editorial skill.
+   ========================================================================== */
+
+:root {
+  /* Monochrome Swiss Palette */
+  --bg: #ffffff;
+  --surface: #f3f3f1;
+  --surface-step: #dcdcdb;
+  --ink: #0a0a0a;
+  --ink-muted: #5a5a57;
+  --ink-ghost: rgba(10, 10, 10, 0.085);
+  --hairline: #e4e4e0;
+  --top-sand: #e3d5b3;
+
+  /* Architectural Grid Axis */
+  --axis-x: 37vw;
+  --pad-x: clamp(18px, 2.2vw, 34px);
+
+  /* Motion Curves */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Typography */
+  --font-sans: "Helvetica Neue", "Neue Haas Grotesk Display Pro", "Inter", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.swiss-axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--axis-x);
+  width: 1px;
+  background: var(--hairline);
+  pointer-events: none;
+}
+
+.display-xl {
+  font-size: clamp(50px, 6.2vw, 98px);
+  font-weight: 600;
+  letter-spacing: -0.052em;
+  line-height: 0.93;
+}
+
+.display-lg {
+  font-size: clamp(46px, 5.6vw, 88px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.96;
+}
+
+.menu-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: transform 0.35s var(--ease-expo);
+}
+
+.menu-pill:hover {
+  transform: scale(1.05);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --axis-x: 10vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
